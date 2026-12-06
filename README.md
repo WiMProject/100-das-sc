@@ -1,27 +1,45 @@
-# 100 Days At Sea (DAS-.SC)
+# 100 Days at Sea — Wim Hub
 
-Script Auto Farm untuk game **100 Days At Sea**.
+Script hub untuk **100 Days at Sea**. Semua fitur berjalan client-side.
 
-## Usage
+## Load
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/WiMProject/100-das-sc/main/100DaysAtSea.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/WiMProject/100-das-sc/main/dist/main.lua"))()
 ```
 
-## Fitur Utama
+Tekan **RightShift** di dalam game untuk buka/tutup window.
 
-- **Auto Farm**: Secara otomatis mengumpulkan hasil tanpa interaksi manual
-- **Auto Collect**: Mengumpulkan item/resource secara berkelanjutan
+## Fitur
+
+| Tab | Isi |
+| --- | --- |
+| Teleport | Creature, chest, bonfire, merchant, fisherman, player, station |
+| Bring | Tarik item ke sekitar kamu, atau langsung ke grinder / bonfire |
+| Combat | Click-kill, auto-kill, instant interact |
+| ESP | Item, chest, dan player highlight |
+| Misc | Walkspeed, fly, walk on water, no knockback, no AFK |
+| Farm | Auto collect, auto kill, auto process |
+| Config | Theme, simpan / load config |
+| Diag | Snapshot server dan object yang terdeteksi |
+
+## Struktur
+
+```
+100-DAS-sc/
+├── README.md
+├── 100DaysAtSea.lua   # source (plain)
+└── dist/
+    └── main.lua       # loader build (encrypted payload)
+```
+
+`dist/main.lua` adalah satu file — decryptor + payload terenkripsi di dalamnya. Cukup satu baris `loadstring` di atas untuk jalan.
 
 ## Requirements
 
-- Game **100 Days At Sea** yang sudah terinstall
-- Ekstensi .lua support di lingkungan penggunaan
-
-## License
-
-Penggunaan script pada repository ini bebas untuk pengembangan dan pembelajaran.
+- Game **100 Days at Sea**
+- Executor dengan `loadstring`, `HttpGet`, dan `bit32`
 
 ---
 
-*Made with love by WiM Project*
+*Wim Project*
