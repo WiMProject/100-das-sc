@@ -1,8 +1,8 @@
 # 100 Days at Sea — Wim Hub
 
-Script hub untuk **100 Days at Sea**. Semua fitur berjalan client-side.
+Script hub untuk **100 Days at Sea** + **Wim Shield**, tool web untuk protect script Lua/Luau.
 
-## Load
+## Load script
 
 ```lua
 loadstring(game:HttpGet("https://raw.githubusercontent.com/WiMProject/100-das-sc/main/dist/main.lua"))()
@@ -10,7 +10,22 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/WiMProject/100-das-sc
 
 Tekan **RightShift** di dalam game untuk buka/tutup window.
 
-## Fitur
+## Wim Shield — Lua Protector
+
+Web app static, jalan 100% di browser: **https://wimproject.github.io/100-das-sc/**
+
+- Paste script atau drop file `.lua`
+- Pilih preset **Light / Standard / Heavy / Custom** (XOR · Caesar · Reverse · chunk split · base64)
+- Key acak 32 byte per build, bisa dikunci untuk reuse
+- Output: satu file Lua self-contained + tombol copy/download
+- Integrity signature: payload yang diubah manual nolak jalan
+- Stub punya fallback XOR murni, jadi tetap jalan di executor tanpa `bit32`
+
+Tidak ada server, tidak ada akun, tidak ada upload. Source script kamu tidak pernah keluar dari tab browser.
+
+> Ini deterrence client-side, setara tool sejenis: menaikkan biaya copy-paste, bukan membuat kode mustahil dibaca. Logika sensitif tetap di server.
+
+## Fitur hub
 
 | Tab | Isi |
 | --- | --- |
@@ -28,18 +43,27 @@ Tekan **RightShift** di dalam game untuk buka/tutup window.
 ```
 100-DAS-sc/
 ├── README.md
+├── docs/              # Wim Shield web app (GitHub Pages)
+│   ├── index.html
+│   ├── style.css
+│   ├── crypto.js      # encryptor + stub generator
+│   ├── app.js
+│   └── favicon.svg
 └── dist/
     └── main.lua       # loader build (encrypted payload)
 ```
 
-`dist/main.lua` adalah satu file — decryptor + payload terenkripsi di dalamnya. Cukup satu baris `loadstring` di atas untuk jalan.
+`dist/main.lua` dibuat dari source asli lewat `crypto.js` (preset Heavy). Source plain sengaja tidak dipublikasikan.
 
-> Source plain sengaja tidak dipublikasikan.
+## Deploy web app
+
+GitHub Pages: **Settings → Pages → Source: Deploy from a branch → `main` / `docs` → Save**.
 
 ## Requirements
 
 - Game **100 Days at Sea**
-- Executor dengan `loadstring`, `HttpGet`, dan `bit32`
+- Executor dengan `loadstring`, `HttpGet` (Luau)
+- Browser modern untuk web app
 
 ---
 

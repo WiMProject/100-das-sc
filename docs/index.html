@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Wim Shield — Lua Protector</title>
+<meta name="description" content="Protect Lua and Luau scripts in the browser. Multi-layer packing, random per-build keys, integrity check. No server, nothing uploaded." />
+<meta name="theme-color" content="#070b14" />
+<link rel="icon" href="favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="aurora" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="./">
+      <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <defs>
+          <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#22d3ee" />
+            <stop offset="1" stop-color="#8b5cf6" />
+          </linearGradient>
+        </defs>
+        <path d="M24 4l15 5v12c0 10-6.4 18.2-15 23-8.6-4.8-15-13-15-23V9z" fill="none" stroke="url(#g1)" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M14 26c3.4 0 3.4-3 6.8-3s3.4 3 6.8 3 3.4-3 6.8-3" fill="none" stroke="url(#g1)" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M14 32c3.4 0 3.4-2.4 6.8-2.4s3.4 2.4 6.8 2.4 3.4-2.4 6.8-2.4" fill="none" stroke="#5470a8" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+      </svg>
+      <span class="brand-text">Wim&nbsp;Shield<em>Lua Protector</em></span>
+    </a>
+    <nav class="topnav">
+      <a href="#how">How it works</a>
+      <a href="https://github.com/WiMProject/100-das-sc" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="panel panel-in" aria-labelledby="t-in">
+    <div class="panel-head">
+      <h2 id="t-in">Your script</h2>
+      <span class="meta" id="inputStats">0 bytes · 0 lines</span>
+    </div>
+
+    <div class="drop" id="drop">
+      <textarea id="source" spellcheck="false" autocomplete="off" autocapitalize="off"
+        placeholder="-- paste your Lua / Luau source here&#10;-- or drop a .lua file anywhere in this box"></textarea>
+      <div class="drop-hint" id="dropHint">drop .lua · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to encrypt</div>
+    </div>
+    <input type="file" id="file" accept=".lua,.luau,.txt" hidden />
+    <div class="row">
+      <button class="btn ghost" id="pickFile" type="button">Load file</button>
+      <button class="btn ghost" id="clear" type="button">Clear</button>
+      <span class="meta push" id="sourceName"></span>
+    </div>
+
+    <h3 class="sec">Protection</h3>
+    <div class="presets" id="presets" role="group" aria-label="Protection preset">
+      <button class="preset" data-preset="light" type="button">
+        <strong>Light</strong><span>xor</span>
+      </button>
+      <button class="preset" data-preset="standard" type="button">
+        <strong>Standard</strong><span>xor · caesar</span>
+      </button>
+      <button class="preset" data-preset="heavy" type="button">
+        <strong>Heavy</strong><span>xor · caesar · reverse</span>
+      </button>
+      <button class="preset" data-preset="custom" type="button">
+        <strong>Custom</strong><span>pick layers</span>
+      </button>
+    </div>
+
+    <div class="layers" id="layers" aria-label="Layer toggles">
+      <label class="chip"><input type="checkbox" id="lXor" checked /><span>XOR</span></label>
+      <label class="chip"><input type="checkbox" id="lCaesar" checked /><span>Caesar</span></label>
+      <label class="chip"><input type="checkbox" id="lReverse" checked /><span>Reverse</span></label>
+      <label class="chip locked"><input type="checkbox" checked disabled /><span>Chunk split</span></label>
+      <label class="chip locked"><input type="checkbox" checked disabled /><span>Base64</span></label>
+    </div>
+
+    <h3 class="sec">Key</h3>
+    <div class="keyrow">
+      <input id="key" class="mono" spellcheck="false" autocomplete="off" aria-label="Encryption key (hex)" />
+      <button class="icon" id="regen" type="button" title="Generate a new random key" aria-label="Generate a new random key">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 6.3M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="row tight">
+      <label class="check"><input type="checkbox" id="lockKey" /><span>Lock key (reuse across builds)</span></label>
+    </div>
+
+    <div class="pipeline" id="pipeline" aria-label="Active pipeline"></div>
+
+    <button class="btn primary" id="encrypt" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.7-3 8.6-7 10.5-4-1.9-7-5.8-7-10.5V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 12l2.2 2.2L15.5 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Encrypt script
+    </button>
+    <p class="footnote">Runs entirely in this tab. Nothing is uploaded, logged, or cached on a server.</p>
+  </section>
+
+  <section class="panel panel-out" aria-labelledby="t-out">
+    <div class="panel-head">
+      <h2 id="t-out">Protected script</h2>
+      <div class="row tight">
+        <button class="btn small" id="copy" type="button" disabled>Copy</button>
+        <button class="btn small" id="download" type="button" disabled>Download</button>
+      </div>
+    </div>
+
+    <div class="badges" id="badges">
+      <span class="badge" id="bId">build —</span>
+      <span class="badge" id="bLayers">layers —</span>
+      <span class="badge" id="bSize">size —</span>
+      <span class="badge ok hidden" id="bCheck">roundtrip ok</span>
+    </div>
+
+    <pre class="code" id="output" tabindex="0"><code id="code">-- output appears here</code></pre>
+
+    <div class="note" id="how">
+      <h3>What actually happens</h3>
+      <ul>
+        <li>Source is turned into bytes, then pushed through XOR (random key), optional Caesar shift, optional byte reversal, split into shuffled chunks, and base64 packed.</li>
+        <li>The emitted Lua stub reverses every step in order, checks an integrity signature, then loads the result.</li>
+        <li>This is client-side deterrence, the same class as any browser tool. It raises the cost of casual copying; it cannot make code unreadable to a determined reverse engineer. Keep secrets on the server.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span>Wim Shield · Wim Project</span>
+    <span class="dot" aria-hidden="true">·</span>
+    <a href="https://github.com/WiMProject/100-das-sc" target="_blank" rel="noopener">repository</a>
+    <span class="grow"></span>
+    <span class="muted">no server · no accounts · no tracking</span>
+  </div>
+</footer>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<script src="crypto.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
