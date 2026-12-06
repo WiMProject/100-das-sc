@@ -28,12 +28,13 @@ Tekan **RightShift** di dalam game untuk buka/tutup window.
 ```
 100-DAS-sc/
 ├── README.md
-├── 100DaysAtSea.lua   # source (plain)
 └── dist/
     └── main.lua       # loader build (encrypted payload)
 ```
 
 `dist/main.lua` adalah satu file — decryptor + payload terenkripsi di dalamnya. Cukup satu baris `loadstring` di atas untuk jalan.
+
+> Source plain sengaja tidak dipublikasikan.
 
 ## Requirements
 

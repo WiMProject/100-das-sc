@@ -1,0 +1,4 @@
+# local-only source, never push
+100DaysAtSea.lua
+encrypted.lua
+*.cfg
