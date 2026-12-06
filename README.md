@@ -1,26 +1,17 @@
 # 100 Days At Sea (DAS-.SC)
 
-Script Auto Farm untuk game **100 Days At Sea** di platform Steam/SC.
+Script Auto Farm untuk game **100 Days At Sea**.
+
+## Usage
+
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/WiMProject/100-das-sc/main/100DaysAtSea.lua"))()
+```
 
 ## Fitur Utama
 
 - **Auto Farm**: Secara otomatis mengumpulkan hasil tanpa interaksi manual
 - **Auto Collect**: Mengumpulkan item/resource secara berkelanjutan
-- **User-Friendly**: Mudah diatur dan dijalankan
-
-## Cara Pakai
-
-1. Buka game **100 Days At Sea**
-2. Jalankan script `100DaysAtSea.lua`
-3. Script akan otomatis mengatur farm dan collect
-
-## Struktur File
-
-```
-100-DAS-sc/
-├── README.md          # Dokumentasi
-└── 100DaysAtSea.lua   # Script utama
-```
 
 ## Requirements
 
