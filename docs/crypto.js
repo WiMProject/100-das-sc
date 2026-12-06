@@ -5,7 +5,7 @@
   if (typeof module === "object" && module.exports) {
     module.exports = factory();
   } else {
-    root.WimShield = factory();
+    root.WimCrypt = factory();
   }
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
@@ -36,8 +36,22 @@
     return out;
   }
 
-  function base64Encode(b) { return Buffer.from(b).toString("base64"); }
-  function base64Decode(s) { return Buffer.from(String(s).replace(/[^A-Za-z0-9+/=]/g, ""), "base64"); }
+  function base64Encode(b) {
+    let bin = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < b.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, b.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  function base64Decode(s) {
+    const clean = String(s).replace(/[^A-Za-z0-9+/=]/g, "");
+    const bin = atob(clean);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
 
   function xorBytes(d, k) {
     const o = new Uint8Array(d.length);
@@ -211,7 +225,7 @@
       // XOR last (undo first transform)
       data = xorBytes(data, key);
 
-      const decoded = Buffer.from(data).toString("utf8");
+      const decoded = new TextDecoder("utf-8").decode(data);
       return decoded === original;
     } catch (e) { return false; }
   }

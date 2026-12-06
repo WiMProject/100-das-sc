@@ -119,7 +119,7 @@
     <div class="note" id="how">
       <h3>What actually happens</h3>
       <ul>
-        <li>Source is turned into bytes, then pushed through XOR (random key), optional Caesar shift, optional byte reversal, split into shuffled chunks, and base64 packed.</li>
+        <li>Source is turned into bytes, then pushed through XOR (random key), optional Caesar shift, optional byte reversal, split into chunks, and base64 packed.</li>
         <li>The emitted Lua stub reverses every step in order, checks an integrity signature, then loads the result.</li>
         <li>This is client-side deterrence, the same class as any browser tool. It raises the cost of casual copying; it cannot make code unreadable to a determined reverse engineer. Keep secrets on the server.</li>
       </ul>
