@@ -1,0 +1,10 @@
+const fs = require("fs");
+const path = require("path");
+const W = require("../docs/crypto.js");
+const root = path.join(__dirname, "..");
+const src = fs.readFileSync(path.join(root, "100DaysAtSea.lua"), "utf8");
+const b = W.encrypt(src, { watermark: true });
+console.log("selfTest:", b.selfTest, "| bytes:", b.inputBytes, "->", b.outputBytes);
+if (!b.selfTest) process.exit(1);
+fs.writeFileSync(path.join(root, "dist", "main.lua"), b.lua);
+console.log("wrote dist/main.lua");

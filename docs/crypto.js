@@ -128,62 +128,158 @@
   }
 
   function renderLua(build) {
-    let out = "--[[ Wim Shield - protected build\n  id: " + build.buildId + "\n]]\n";
-    
-    // Store chunks in their original order, with order info for obfuscation
-    const chunks = [];
+    const layers = build.layers;
+    const L = [];
+    const push = (s) => L.push(s);
+
+    push("--[[");
+    push("  Wim Shield - protected build");
+    push("  id: " + build.buildId);
+    push("  layers: " + layerList(layers).join(" / "));
+    push("]]");
+    push("");
+
+    push("local D = {");
     for (let i = 0; i < build.entries.length; i++) {
-      chunks.push("    [" + (i + 1) + "] = [=[" + build.entries[i] + "]=]");
+      push("    [" + (i + 1) + "] = [=[" + build.entries[i] + "]=],");
     }
-    out += "local D={ " + chunks.join(",\n") + " }\n";
-    
-    out += "local T={}\n";
-    out += "for _,v in ipairs(D) do T[v[1]]=v[2] end\n";
-    out += "local R='' for i=1," + build.entries.length + " do R=R..T[i] end\n";
-    
-    // B64 decoder function
-    out += "local function B64D(s)local o={},i={},b='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'for j=1,64 do i[b:sub(j,j)]=j-1 end local l=#s local pad=0 if s:sub(l-1,l)=='=='then pad=2 elseif s:sub(l,l)=='='then pad=1 end local function c(v)return v%256 end for j=1,l,4 do local a=i[s:sub(j,j)]or 0 local b1=i[s:sub(j+1,j+1)]or 0 local c1=i[s:sub(j+2,j+2)]or 0 local d=i[s:sub(j+3,j+3)]or 0 local v=(a*262144)+(b1*4096)+(c1*64)+d o[#o+1]=string.char(c(v>>16))o[#o+1]=string.char(c(v>>8))o[#o+1]=string.char(c(v))end local r=table.concat(o)return r:sub(1,#r-pad)end\n";
-    
-    out += "local RAW=B64D(R)\n";
-    out += "local Ln=#RAW local BYTES={}for i=1,Ln do BYTES[i]=string.byte(RAW,i)end\n";
-    
-    // XOR
-    out += "do local K='" + build.keyHex + "' local KLEN=#K for i=1,Ln do BYTES[i]=(K:byte(((i-1)%%KLEN)+1)~BYTES[i])end end\n";
-    
-    // Caesar (comes before reverse in JS encrypt order)
-    if (build.layers.caesar) {
-      out += "for I=1,Ln do BYTES[I]=(BYTES[I]-(" + build.shift + "))%256 end\n";
+    push("}");
+    push("");
+
+    push("local SIG = " + build.sig);
+    push("local KEY = '" + build.keyHex + "'");
+    push("local SHIFT = " + (layers.caesar ? build.shift : 0));
+    push("local REVERSE = " + (layers.reverse ? "true" : "false"));
+    push("");
+    push("local ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'");
+    push("");
+
+    push("local function unb64(s)");
+    push("    local map = {}");
+    push("    for i = 1, #ALPHA do");
+    push("        map[ALPHA:sub(i, i)] = i - 1");
+    push("    end");
+    push("    local pad = 0");
+    push("    if s:sub(-2) == '==' then");
+    push("        pad = 2");
+    push("    elseif s:sub(-1) == '=' then");
+    push("        pad = 1");
+    push("    end");
+    push("    local out = {}");
+    push("    for i = 1, #s, 4 do");
+    push("        local a = map[s:sub(i, i)] or 0");
+    push("        local b = map[s:sub(i + 1, i + 1)] or 0");
+    push("        local c = map[s:sub(i + 2, i + 2)] or 0");
+    push("        local d = map[s:sub(i + 3, i + 3)] or 0");
+    push("        local v = a * 262144 + b * 4096 + c * 64 + d");
+    push("        out[#out + 1] = string.char(math.floor(v / 65536) % 256)");
+    push("        out[#out + 1] = string.char(math.floor(v / 256) % 256)");
+    push("        out[#out + 1] = string.char(v % 256)");
+    push("    end");
+    push("    return table.concat(out):sub(1, -1 - pad)");
+    push("end");
+    push("");
+
+    push("local function bxor(a, b)");
+    push("    if bit32 then");
+    push("        return bit32.bxor(a, b)");
+    push("    end");
+    push("    local r, m = 0, 1");
+    push("    while a > 0 or b > 0 do");
+    push("        local x = a % 2");
+    push("        local y = b % 2");
+    push("        if x ~= y then");
+    push("            r = r + m");
+    push("        end");
+    push("        a = math.floor(a / 2)");
+    push("        b = math.floor(b / 2)");
+    push("        m = m * 2");
+    push("    end");
+    push("    return r");
+    push("end");
+    push("");
+
+    push("local function decode()");
+    push("    local raw = unb64(table.concat(D))");
+    push("    local n = #raw");
+    push("    if n == 0 then");
+    push("        return nil, 'empty payload'");
+    push("    end");
+    push("");
+    push("    local b = {}");
+    push("    for i = 1, n do");
+    push("        b[i] = string.byte(raw, i)");
+    push("    end");
+    push("");
+    push("    local sig = 0");
+    push("    for i = 1, n do");
+    push("        sig = (sig * 31 + b[i]) % 1000003");
+    push("    end");
+    push("    if sig ~= SIG then");
+    push("        return nil, 'integrity check failed'");
+    push("    end");
+    push("");
+    if (layers.reverse) {
+      push("    for i = 1, math.floor(n / 2) do");
+      push("        local j = n - i + 1");
+      push("        b[i], b[j] = b[j], b[i]");
+      push("    end");
+      push("");
     }
-    
-    // Reverse (comes last in JS encrypt order)
-    if (build.layers.reverse) {
-      out += "for I=1,math.floor(Ln/2)do local J=Ln-I+1 BYTES[I],BYTES[J]=BYTES[J],BYTES[I]end\n";
+    if (layers.caesar) {
+      push("    for i = 1, n do");
+      push("        b[i] = (b[i] - SHIFT) % 256");
+      push("    end");
+      push("");
     }
-    
-    // Checksum
-    out += "local SIG=" + build.sig + " local sig=0 for I=1,Ln do sig=(sig*31+BYTES[I])%1000003 end if sig~=SIG then return warn'integrity check failed'end\n";
-    
-    out += "local SRC='' for I=1,Ln do SRC=SRC..string.char(BYTES[I])end\n";
-    out += "local CHUNK=loadstring(SRC)or load(SRC)\n";
-    out += "if not CHUNK then return warn'load failed'end\n";
-    out += "return CHUNK()\n";
-    
-    return out;
+    if (layers.xor) {
+      push("    local k = {}");
+      push("    for i = 1, #KEY, 2 do");
+      push("        k[#k + 1] = tonumber(KEY:sub(i, i + 1), 16)");
+      push("    end");
+      push("    local kn = #k");
+      push("    for i = 1, n do");
+      push("        b[i] = bxor(b[i], k[(i - 1) % kn + 1])");
+      push("    end");
+      push("");
+    }
+    push("    local out = {}");
+    push("    for i = 1, n do");
+    push("        out[i] = string.char(b[i])");
+    push("    end");
+    push("    return table.concat(out)");
+    push("end");
+    push("");
+
+    push("local say = warn or print");
+    push("local src, err = decode()");
+    push("if not src then");
+    push("    return say('[Wim Shield] ' .. tostring(err))");
+    push("end");
+    push("");
+    push("local loader = loadstring or load");
+    push("local fn = loader(src)");
+    push("if not fn then");
+    push("    return say('[Wim Shield] chunk failed to load')");
+    push("end");
+    push("return fn()");
+
+    return L.join("\n") + "\n";
   }
 
   function verifyRoundtrip(original, luaStr) {
     const chunks = [];
-    const dIdx = luaStr.indexOf("local D={");
+    const dIdx = luaStr.indexOf("local D");
     if (dIdx === -1) return false;
-    const tIdx = luaStr.indexOf("local T={}", dIdx);
-    if (tIdx === -1) return false;
-    let braceCount = 1, pos = dIdx + "local D={".length;
+    const open = luaStr.indexOf("{", dIdx);
+    if (open === -1) return false;
+    let braceCount = 1, pos = open + 1;
     while (pos < luaStr.length && braceCount) {
       if (luaStr[pos] === "{") braceCount++;
       if (luaStr[pos] === "}") braceCount--;
       pos++;
     }
-    const Dblock = luaStr.slice(dIdx + "local D={".length, pos - 1);
+    const Dblock = luaStr.slice(open + 1, pos - 1);
 
     // Parse chunks from [=[data]=] format - each chunk has format: [N] = [=[DATA]=]
     const re = /\[\s*(\d+)\s*\]\s*=\s*\[=/g;
@@ -208,22 +304,23 @@
     const blobB64 = chunks.join("");
     try {
       let data = base64Decode(blobB64);
-      const keyMatch = luaStr.match(/local K='([^']{64})'/);
-      if (!keyMatch) return false;
-      const key = fromHex(keyMatch[1]);
 
-      // Reverse first (undo last transform in encrypt)
-      if (luaStr.includes("for I=1,math.floor(Ln/2)")) {
-        data = reverseBytes(data);
+      const sigMatch = luaStr.match(/local SIG = (\d+)/);
+      if (!sigMatch) return false;
+      if (checksum(data) !== parseInt(sigMatch[1], 10)) return false;
+
+      if (/local REVERSE = true/.test(luaStr)) data = reverseBytes(data);
+
+      const shiftMatch = luaStr.match(/local SHIFT = (\d+)/);
+      if (!shiftMatch) return false;
+      const shift = parseInt(shiftMatch[1], 10);
+      if (shift > 0) data = caesarDecrypt(data, shift);
+
+      if (/local KEY = '/.test(luaStr)) {
+        const keyMatch = luaStr.match(/local KEY = '([0-9a-fA-F]+)'/);
+        if (!keyMatch) return false;
+        data = xorBytes(data, fromHex(keyMatch[1]));
       }
-      // Caesar (undo second transform)
-      if (luaStr.includes("BYTES[I]=(BYTES[I]-")) {
-        const sm = luaStr.match(/-\((\d+)\)/);
-        if (!sm) return false;
-        data = caesarDecrypt(data, parseInt(sm[1], 10));
-      }
-      // XOR last (undo first transform)
-      data = xorBytes(data, key);
 
       const decoded = new TextDecoder("utf-8").decode(data);
       return decoded === original;

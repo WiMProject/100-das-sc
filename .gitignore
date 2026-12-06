@@ -2,3 +2,5 @@
 100DaysAtSea.lua
 encrypted.lua
 *.cfg
+node_modules/
+package-lock.json
